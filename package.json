@@ -1,0 +1,12 @@
+{
+  "name": "rfid-absensi",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "dev": "node backend/app.js", "start": "node backend/app.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
