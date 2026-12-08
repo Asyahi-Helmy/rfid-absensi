@@ -7,6 +7,7 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 
 let token = localStorage.getItem('token');
 let timer = null;
+let routeVersion = 0;
 
 async function api(path, { method = 'GET', body } = {}) {
   const r = await fetch('/api' + path, {
@@ -50,11 +51,12 @@ const th = (...h) => `<thead class="text-left text-slate-500 border-b"><tr>${h.m
 
 /* ---------- Dashboard ---------- */
 const TAP = { check_in: ['Masuk', 'bg-emerald-100 text-emerald-700'], check_out: ['Pulang', 'bg-sky-100 text-sky-700'] };
-async function pageDashboard() {
+async function pageDashboard(version) {
   $('#view').innerHTML = '<div id="dash"></div>';
   const load = async () => {
     try {
       const d = await api('/dashboard');
+      if (version !== routeVersion) return;
       const stat = (l, v, c) => card(`<div class="text-sm text-slate-500">${l}</div><div class="text-3xl font-bold ${c}">${v}</div>`);
       $('#dash').innerHTML = `
         <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-semibold">Dashboard · ${fDate(d.date)}</h2>
@@ -73,13 +75,14 @@ async function pageDashboard() {
               <div class="text-right">${badge(b[0], b[1])}<div class="text-xs text-slate-400 mt-1">${fTime(t.created_at)}</div></div></li>`; }).join('') || '<li class="text-slate-400">Belum ada tap</li>'}
           </ul>`)}
         </div>`;
-    } catch (e) { if (token) toast(e.message, true); }
+    } catch (e) { if (version === routeVersion && token) toast(e.message, true); }
   };
-  await load(); timer = setInterval(load, 3000);
+  await load();
+  if (version === routeVersion) timer = setInterval(load, 3000);
 }
 
 /* ---------- Anggota ---------- */
-async function pageMembers() {
+async function pageMembers(version) {
   $('#view').innerHTML = card(`<div class="flex flex-wrap gap-2 justify-between mb-3">
     <h2 class="text-lg font-semibold">Anggota</h2>
     <div class="flex gap-2"><input id="q" placeholder="Cari nama / identitas" class="border rounded-lg px-3 py-1.5 text-sm">
@@ -97,7 +100,7 @@ async function pageMembers() {
         <button class="${btn}" data-t="${m.id}">${m.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button></td></tr>`;
     }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data</td></tr>';
   };
-  const load = async () => { rows = await api('/members'); draw(); };
+  const load = async () => { const data = await api('/members'); if (version !== routeVersion) return; rows = data; draw(); };
   const form = (m = {}) => field('identity_number', 'No. Identitas / NIM', m.identity_number, true) + field('full_name', 'Nama lengkap', m.full_name, true) +
     field('class_name', 'Kelas', m.class_name) + field('email', 'Email', m.email, false, 'email') + field('phone', 'No. telepon', m.phone);
   $('#q').oninput = draw;
@@ -113,7 +116,7 @@ async function pageMembers() {
 }
 
 /* ---------- Kartu RFID ---------- */
-async function pageCards() {
+async function pageCards(version) {
   $('#view').innerHTML = card(`<div class="flex justify-between mb-3"><h2 class="text-lg font-semibold">Kartu RFID</h2>
     <button id="add" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm">+ Daftarkan kartu</button></div>
     <div class="overflow-x-auto"><table class="w-full text-sm">${th('UID', 'Anggota', 'Status', 'Didaftarkan', '')}<tbody id="tb"></tbody></table></div>`);
@@ -125,7 +128,7 @@ async function pageCards() {
       <td class="text-right whitespace-nowrap"><button class="${btn}" data-e="${c.id}">Edit</button>
       <button class="${btn}" data-t="${c.id}">${c.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button></td></tr>`).join('')
     || '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada kartu terdaftar</td></tr>';
-  const load = async () => { [cards, members] = await Promise.all([api('/cards'), api('/members?status=active')]); draw(); };
+  const load = async () => { const result = await Promise.all([api('/cards'), api('/members?status=active')]); if (version !== routeVersion) return; [cards, members] = result; draw(); };
   const form = (c = {}) => {
     const withCard = new Set(cards.filter((x) => x.is_active && x.id !== c.id).map((x) => x.member_id));
     const opts = members.filter((m) => !withCard.has(m.id) || m.id === c.member_id)
@@ -150,7 +153,7 @@ async function pageCards() {
 }
 
 /* ---------- Riwayat ---------- */
-async function pageHistory() {
+async function pageHistory(version) {
   $('#view').innerHTML = card(`<div class="no-print flex flex-wrap gap-2 items-end mb-3">
       <h2 class="text-lg font-semibold mr-auto">Riwayat Absensi</h2>
       <label class="text-xs">Dari<input id="from" type="date" value="${today()}" class="block border rounded-lg px-2 py-1.5 text-sm"></label>
@@ -173,9 +176,11 @@ async function pageHistory() {
     try {
       const f = $('#from').value, t = $('#to').value || f;
       if (f > t) return toast('Tanggal awal tidak boleh melebihi tanggal akhir', true);
-      const d = await api(`/attendance?from=${f}&to=${t}`); rows = d.rows;
+      const d = await api(`/attendance?from=${f}&to=${t}`);
+      if (version !== routeVersion) return;
+      rows = d.rows;
       $('#period').textContent = `Periode: ${fDate(d.from)} – ${fDate(d.to)}`; draw();
-    } catch (e) { toast(e.message, true); }
+    } catch (e) { if (version === routeVersion) toast(e.message, true); }
   };
   $('#go').onclick = load; $('#q').oninput = draw; $('#pdf').onclick = () => window.print();
   load();
@@ -184,10 +189,11 @@ async function pageHistory() {
 /* ---------- Router & auth ---------- */
 const pages = { dashboard: pageDashboard, members: pageMembers, cards: pageCards, history: pageHistory };
 function route() {
+  const version = ++routeVersion;
   clearInterval(timer);
   const p = pages[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
   document.querySelectorAll('#nav a').forEach((a) => a.className = 'px-3 py-1.5 rounded-lg ' + (a.dataset.p === p ? 'bg-indigo-50 text-indigo-700 font-medium' : 'text-slate-600 hover:bg-slate-50'));
-  closeModal(); pages[p]();
+  closeModal(); pages[p](version);
 }
 function showApp() { $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); route(); }
 function logout() { token = null; localStorage.removeItem('token'); clearInterval(timer); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
