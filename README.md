@@ -1,4 +1,5 @@
 # Sistem Absensi RFID (ESP32 + RC522)
+## Dibuat untuk memenuhi tugas matakuliah Internet of Things
 
 ```
 rfid-absensi/
