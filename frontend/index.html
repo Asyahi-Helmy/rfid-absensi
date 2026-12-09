@@ -5,43 +5,114 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sistem Absensi RFID</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top right, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      min-height: 100vh;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.22s ease-out; }
     .print-only { display: none; }
     @media print {
       .no-print { display: none !important; }
       .print-only { display: block; }
-      body { background: #fff; }
-      main { padding: 0 !important; }
+      body { background: #fff !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      .shadow-sm, .shadow-md { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800">
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-700">
 
-<!-- LOGIN -->
+<!-- LOGIN (Compact & Modern) -->
 <div id="login" class="hidden min-h-screen flex items-center justify-center p-4">
-  <form id="loginForm" class="bg-white w-full max-w-sm rounded-2xl shadow p-6 space-y-4">
-    <div><h1 class="text-xl font-bold">Absensi RFID</h1><p class="text-sm text-slate-500">Masuk sebagai admin</p></div>
-    <input name="username" placeholder="Username" autocomplete="username" required class="w-full border rounded-lg px-3 py-2">
-    <input name="password" type="password" placeholder="Password" autocomplete="current-password" required class="w-full border rounded-lg px-3 py-2">
-    <button class="w-full bg-indigo-600 text-white rounded-lg py-2 font-medium">Masuk</button>
+  <form id="loginForm" class="bg-white/95 backdrop-blur-md w-full max-w-sm rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-200/80 p-6 space-y-4">
+    <div class="flex items-center gap-3 pb-1">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold text-slate-900 leading-tight">Absensi RFID</h1>
+        <p class="text-xs text-slate-500">Masuk sebagai administrator</p>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
+        <input name="username" placeholder="Masukkan username" autocomplete="username" required
+          class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+        <input name="password" type="password" placeholder="••••••••" autocomplete="current-password" required
+          class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition">
+      </div>
+    </div>
+
+    <button class="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white rounded-xl py-2.5 text-sm font-semibold shadow-md shadow-indigo-200 transition active:scale-[0.99] cursor-pointer">
+      Masuk ke Dashboard
+    </button>
   </form>
 </div>
 
 <!-- APP -->
-<div id="app" class="hidden">
-  <header class="no-print bg-white border-b sticky top-0 z-10">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4 flex-wrap">
-      <span class="font-bold text-indigo-600">Absensi RFID</span>
-      <nav class="flex gap-1 text-sm flex-1" id="nav">
-        <a href="#dashboard" data-p="dashboard" class="px-3 py-1.5 rounded-lg">Dashboard</a>
-        <a href="#members" data-p="members" class="px-3 py-1.5 rounded-lg">Anggota</a>
-        <a href="#cards" data-p="cards" class="px-3 py-1.5 rounded-lg">Kartu RFID</a>
-        <a href="#history" data-p="history" class="px-3 py-1.5 rounded-lg">Riwayat</a>
+<div id="app" class="hidden min-h-screen flex flex-col">
+  <header class="no-print bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-20 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-slate-900 tracking-tight text-sm sm:text-base block leading-none">Absensi RFID</span>
+          <span class="text-[10px] text-emerald-600 font-semibold tracking-wide flex items-center gap-1 mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ONLINE • WIB
+          </span>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex items-center gap-1 text-xs sm:text-sm overflow-x-auto py-0.5 order-3 md:order-2 w-full md:w-auto border-t md:border-t-0 pt-2 md:pt-0 border-slate-100" id="nav">
+        <a href="#dashboard" data-p="dashboard" class="px-3.5 py-1.5 rounded-xl whitespace-nowrap transition">Dashboard</a>
+        <a href="#members" data-p="members" class="px-3.5 py-1.5 rounded-xl whitespace-nowrap transition">Anggota</a>
+        <a href="#cards" data-p="cards" class="px-3.5 py-1.5 rounded-xl whitespace-nowrap transition">Kartu RFID</a>
+        <a href="#history" data-p="history" class="px-3.5 py-1.5 rounded-xl whitespace-nowrap transition">Riwayat</a>
       </nav>
-      <button id="logout" class="text-sm text-slate-500 hover:text-red-600">Keluar</button>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 order-2 md:order-3">
+        <button
+          type="button"
+          onclick="resetAbsenHariIni()"
+          class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-xl transition cursor-pointer"
+        >
+          Reset Hari Ini
+        </button>
+        <button id="logout" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
+          Keluar
+        </button>
+      </div>
     </div>
   </header>
-  <main id="view" class="max-w-6xl mx-auto p-4"></main>
+
+  <main id="view" class="max-w-6xl w-full mx-auto p-4 sm:p-6 flex-1"></main>
+
+  <footer class="no-print max-w-6xl w-full mx-auto px-4 py-4 text-center text-xs text-slate-400">
+    Sistem Monitoring Kehadiran Berbasis RFID &bull; Zona Waktu WIB
+  </footer>
 </div>
 
 <div id="modal"></div>
