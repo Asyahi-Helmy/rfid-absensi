@@ -408,5 +408,33 @@ $('#loginForm').onsubmit = async (e) => {
 };
 $('#logout').onclick = logout;
 window.addEventListener('hashchange', () => token && route());
+
+
+// Reset absensi hari ini (admin only; API dilindungi requireAdmin).
+const resetTodayButton = $('#reset-today');
+if (resetTodayButton) {
+  resetTodayButton.addEventListener('click', async () => {
+    const confirmed = confirm(
+      'Reset absensi hari ini? Semua catatan masuk/pulang hari ini akan dihapus. ' +
+      'Data anggota, kartu RFID, dan log tap tetap tersimpan. Tindakan ini tidak dapat dibatalkan.'
+    );
+    if (!confirmed) return;
+
+    resetTodayButton.disabled = true;
+    const originalText = resetTodayButton.textContent;
+    resetTodayButton.textContent = 'Memproses...';
+    try {
+      const result = await api('/attendance/today', { method: 'DELETE' });
+      toast(result.message || 'Absensi hari ini berhasil direset');
+      route(); // Muat ulang halaman agar statistik dan daftar langsung diperbarui.
+    } catch (error) {
+      if (!error.staleRoute) toast(error.message || 'Gagal mereset absensi', true);
+    } finally {
+      resetTodayButton.disabled = false;
+      resetTodayButton.textContent = originalText;
+    }
+  });
+}
+
 token ? showApp() : logout();
 

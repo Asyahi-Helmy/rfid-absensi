@@ -15,4 +15,25 @@ router.get('/', wrap(async (req, res) => {
   if (error) return dbError(res, error);
   res.json({ from, to, rows: data });
 }));
+
+
+// DELETE /api/attendance/today
+// Reset hanya catatan absensi hari ini (WIB); tap_logs tetap dipertahankan sebagai audit trail.
+router.delete('/today', wrap(async (req, res) => {
+  const date = jakartaDate();
+  const { data, error } = await supabase.from('attendance')
+    .delete()
+    .eq('attendance_date', date)
+    .select('id');
+  if (error) return dbError(res, error);
+  res.json({
+    success: true,
+    date,
+    deleted: data.length,
+    message: data.length
+      ? `${data.length} catatan absensi hari ini berhasil direset`
+      : 'Tidak ada catatan absensi hari ini untuk direset',
+  });
+}));
+
 module.exports = router;
