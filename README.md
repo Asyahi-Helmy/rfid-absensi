@@ -1,6 +1,17 @@
 # Sistem Absensi RFID (ESP32 + RC522)
 ## Dibuat untuk memenuhi tugas matakuliah Internet of Things
 
+Sistem absensi berbasis kartu RFID dengan dashboard admin untuk memantau kehadiran, mengelola anggota dan kartu, serta melihat atau mengekspor riwayat absensi. Dashboard menggunakan tampilan responsif dan menyegarkan data otomatis setiap 3 detik.
+
+## Fitur
+- **Dashboard:** ringkasan anggota aktif, status absensi masuk/pulang, daftar anggota yang belum absen, dan aktivitas tap terakhir.
+- **Anggota:** tambah, edit, cari, dan aktifkan/nonaktifkan data anggota.
+- **Kartu RFID:** daftarkan dan kelola kartu; UID dapat diambil dari tap terbaru ESP32.
+- **Riwayat:** filter tanggal dan pencarian anggota, ekspor CSV, serta cetak atau simpan sebagai PDF.
+- **Zona waktu WIB:** tanggal absensi ditentukan menggunakan `Asia/Jakarta`.
+
+Dashboard memuat Tailwind CSS dan font dari CDN, sehingga browser memerlukan koneksi internet untuk memuat aset tersebut.
+
 ```
 rfid-absensi/
 ├── api/index.js          # entry serverless Vercel (memanggil backend/app.js)
@@ -10,7 +21,7 @@ rfid-absensi/
 │   ├── middleware/auth.js# JWT admin + device key ESP32
 │   └── routes/           # auth, device, dashboard, members, cards, attendance
 ├── database/schema.sql   # tabel, relasi, constraint, fungsi process_tap, RLS
-├── frontend/             # HTML + JS + Tailwind (CDN)
+├── frontend/             # dashboard responsif: HTML + JavaScript + Tailwind CSS (CDN)
 ├── vercel.json
 └── .env.example
 ```
@@ -25,7 +36,7 @@ rfid-absensi/
 ```bash
 npm install
 cp .env.example .env     # isi nilainya
-npm run dev              # http://localhost:3000  (butuh Node 20.12+)
+npm run dev              # http://localhost:3000 (butuh Node.js 18+)
 ```
 Login memakai `ADMIN_USERNAME` / `ADMIN_PASSWORD` dari `.env`.
 
@@ -65,5 +76,5 @@ curl -X POST http://localhost:3000/api/device/tap \
 - **Satu kartu aktif per anggota:** partial unique index `one_active_card_per_member`. UID kartu unik di seluruh tabel.
 - **Nonaktifkan, bukan hapus:** anggota/kartu hanya dinonaktifkan; FK `ON DELETE RESTRICT` menjaga riwayat.
 - **Dashboard** memperbarui diri tiap 3 detik (polling), karena Vercel serverless tidak mendukung WebSocket.
-- **Cetak/PDF:** tombol *Cetak / PDF* di Riwayat, pilih "Save as PDF" pada dialog cetak.
+- **Ekspor laporan:** di Riwayat, gunakan *Export CSV* untuk mengunduh hasil filter atau *Cetak / PDF* lalu pilih "Save as PDF" pada dialog cetak.
 - **Alur daftar kartu baru:** tap kartu di ESP32 (akan ditolak "tidak terdaftar"), lalu di menu Kartu RFID > Daftarkan kartu > *Ambil UID dari tap terakhir*.
